@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agate Industries Retailer | Deploy Ready</title>
+    <!-- Load Tailwind CSS from CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Configure Tailwind for custom colors and soft shadow/radius -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-accent': '#14b8a6', // teal-500
+                        'soft-gray': '#f9fafb', // gray-50
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)',
+                        'lg-soft': '0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.08)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Load React and ReactDOM from Production CDNs (Minified) -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <style>
+      /* Ensure clean typography and global animations for efficiency */
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #ffffff;
+      }
+      @keyframes slide-up {
+        from { transform: translateY(100%); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      .animate-slide-up {
+        animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      @keyframes fade-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      .animate-fade-in {
+        animation: fade-in 0.6s ease-out forwards;
+      }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="module">
+        // Using React's global objects provided by the production CDNs
+        const { useState, useEffect, useMemo } = React;
+        
+        // --- Inline SVG Icon Components (Functionally equivalent) ---
+        const Icon = ({ path, className, width = 24, height = 24, fill = 'none', stroke = 'currentColor', title = '', ...props }) => (
+            React.createElement('svg', { xmlns: "http://www.w3.org/2000/svg", width: width, height: height, viewBox: "0 0 24 24", fill: fill, stroke: stroke, strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", className: className, ...props },
+                title && React.createElement('title', null, title),
+                path.map((p, i) => React.createElement('path', { key: i, d: p }))
+            )
+        );
+
+        const ShoppingBag = (props) => (
+            Icon({ path: ["M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z", "M3 6h18", "M16 10a4 4 0 0 1-8 0"], width: 20, height: 20, ...props })
+        );
+        const ArrowRight = (props) => (
+            Icon({ path: ["M5 12h14", "m12 5 7 7-7 7"], width: 16, height: 16, ...props })
+        );
+        const X = (props) => (
+            Icon({ path: ["M18 6 6 18", "m6 6 12 12"], width: 16, height: 16, title: "Close", ...props })
+        );
+        const Heart = (props) => (
+            Icon({ path: ["M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"], width: 20, height: 20, ...props })
+        );
+        const Check = (props) => (
+            Icon({ path: ["M20 6 9 17l-5-5"], width: 24, height: 24, ...props })
+        );
+        const CreditCard = (props) => (
+            Icon({ path: ["M1 4h22v16H1z", "M1 10h22"], width: 24, height: 24, ...props })
+        );
+        const Moon = (props) => (
+            Icon({ path: ["M12 3a6.364 6.364 0 0 0 9 9 9 9 0 1 1-9-9Z"], width: 20, height: 20, ...props })
+        );
+        const Sun = (props) => (
+            React.createElement('svg', { xmlns: "http://www.w3.org/2000/svg", width: "20", height: "20", viewBox: "0 0 24 24", fill: "currentColor", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", ...props },
+                React.createElement('circle', { cx: "12", cy: "12", r: "4" }),
+                React.createElement('path', { d: "M12 2v2" }), React.createElement('path', { d: "M12 20v2" }), React.createElement('path', { d: "m4.93 4.93 1.41 1.41" }), React.createElement('path', { d: "m17.66 17.66 1.41 1.41" }), React.createElement('path', { d: "M2 12h2" }), React.createElement('path', { d: "M20 12h2" }), React.createElement('path', { d: "m6.34 17.66-1.41 1.41" }), React.createElement('path', { d: "m19.07 4.93-1.41 1.41" })
+            )
+        );
+        const Search = (props) => (
+            Icon({ path: ["M11 11a8 8 0 1 0 0 16", "m21 21-4.3-4.3"], width: 16, height: 16, ...props })
+        );
+
+        // --- Mock Data (Retained) ---
+        // Placeholder URL for failed images
+        const PLACEHOLDER_URL = "https://placehold.co/800x1000/F4F4F5/A1A1AA?text=AGATE+NOT+FOUND";
+
+        const PRODUCTS = [
+          {
+            id: "AGT-001",
+            name: "Quantum X Wireless",
+            price: 4500.00,
+            category: "AUDIO_TECH",
+            rating: 4.8,
+            reviews: 124,
+            image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&q=80",
+            description: "Silence the noise. The Quantum X delivers pure, unadulterated sound architecture with a 40-hour fusion battery.",
+            features: ["Active Noise Cancellation", "40hr Fusion Cell", "USB-C Rapid Link"]
+          },
+          {
+            id: "AGT-002",
+            name: "Neo-Chronograph Mk.IV",
+            price: 28500.00,
+            category: "WEARABLES",
+            rating: 4.9,
+            reviews: 45,
+            image: "https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=800&q=80",
+            description: "Swiss movement encased in brushed titanium. A timekeeping instrument for the post-modern era.",
+            features: ["Swiss Movement", "Sapphire Shield", "50m Depth Rating"]
+          },
+          {
+            id: "AGT-003",
+            name: "Aether Knit Runner",
+            price: 2200.00,
+            category: "FOOTWEAR",
+            rating: 4.6,
+            reviews: 890,
+            image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80",
+            description: "Kinetic energy return. The Aether Knit upper adapts to bio-mechanics for a zero-drag experience.",
+            features: ["Adaptive Mesh", "Kinetic Foam", "Ultra-light Chassis"]
+          },
+          {
+            id: "AGT-004",
+            name: "Agate Smart Optic",
+            price: 19500.00,
+            category: "OPTICS",
+            rating: 4.7,
+            reviews: 67,
+            // Example of a potentially broken link to test the fallback:
+            image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32-BROKEN-LINK?w=800&q=80", 
+            description: "Professional imaging in a dense alloy body. AI-driven autofocus locks onto targets in 0.02s.",
+            features: ["45MP Sensor", "8K Stream", "Neural Autofocus"]
+          },
+          {
+            id: "AGT-005",
+            name: "Drifter Mod-Pack",
+            price: 1350.00,
+            category: "CARRY",
+            rating: 4.5,
+            reviews: 312,
+            image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&q=80",
+            description: "Ballistic nylon construction. Waterproof, durable, and modular attachment points for field operations.",
+            features: ["IPX6 Waterproof", "Tech Bay", "RFID Shield"]
+          },
+          {
+            id: "AGT-006",
+            name: "Lumen Desk Array",
+            price: 1800.00,
+            category: "HOME_SYS",
+            rating: 4.8,
+            reviews: 156,
+            image: "https://images.unsplash.com/photo-1507473888900-52e1adad54cd?w=800&q=80",
+            description: "Variable spectrum illumination. Aerospace aluminum heatsink with touch-capacitive dimming.",
+            features: ["Capacitive Touch", "Spectrum Adjust", "Alloy Frame"]
+          },
+          {
+            id: "AGT-007",
+            name: "Ceramic Brew Core",
+            price: 950.00,
+            category: "HOME_SYS",
+            rating: 4.9,
+            reviews: 88,
+            image: "https://images.unsplash.com/photo-1517256064527-09c73fc73e38?w=800&q=80",
+            description: "High-fired ceramic density. Thermal retention optimized for the perfect extraction sequence.",
+            features: ["Hand-Forged", "Thermal Lock", "Matte Glaze"]
+          },
+          {
+            id: "AGT-008",
+            name: "Velocity Shell",
+            price: 1650.00,
+            category: "APPAREL",
+            rating: 4.4,
+            reviews: 201,
+            image: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800&q=80",
+            description: "Wind-shearing geometry. Breathable micro-mesh vents excess heat during high-output intervals.",
+            features: ["Aero-Resistant", "Heat Venting", "Reflective Grid"]
+          }
+        ];
+
+        const CATEGORIES = ["ALL_PRODUCTS", "AUDIO_TECH", "WEARABLES", "FOOTWEAR", "HOME_SYS", "APPAREL"];
+
+        // --- Utilities ---
+        const formatCurrency = (amount) => {
+          return new Intl.NumberFormat('en-GH', {
+            style: 'currency',
+            currency: 'GHS',
+            currencyDisplay: 'symbol'
+          }).format(amount).replace('GHS', '₵');
+        };
+
+        // --- Components (Converted from JSX to React.createElement) ---
+
+        const Button = ({ children, variant = 'primary', className = '', onClick, icon: Icon, ...props }) => {
+          const baseStyle = "group relative flex items-center justify-center gap-2 px-6 py-3 font-medium text-sm tracking-wide rounded-lg transition-all duration-300 active:translate-y-0.5 shadow-soft";
+          
+          const variants = {
+            primary: "bg-primary-accent text-white hover:bg-teal-600 focus:ring-4 focus:ring-primary-accent/50",
+            secondary: "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 focus:ring-4 focus:ring-gray-300/50",
+            ghost: "bg-transparent text-gray-500 hover:text-gray-900 shadow-none hover:bg-gray-50",
+            accent: "bg-primary-accent text-white font-bold hover:bg-teal-600 focus:ring-4 focus:ring-primary-accent/50"
+          };
+
+          return React.createElement('button', { 
+            className: `${baseStyle} ${variants[variant]} ${className}`, 
+            onClick: onClick, 
+            ...props 
+          }, 
+            Icon && React.createElement(Icon, { size: 16, className: "relative z-10" }),
+            React.createElement('span', { className: "relative z-10" }, children)
+          );
+        };
+
+        const ProductCard = ({ product, onClick, onAddToCart }) => (
+            React.createElement('div', { className: "group relative bg-white border border-gray-100 rounded-xl shadow-lg-soft overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 flex flex-col h-full" },
+                React.createElement('div', { className: "relative aspect-[4/5] bg-soft-gray overflow-hidden" },
+                    // Image element with enhanced error handling
+                    React.createElement('img', {
+                        src: product.image,
+                        alt: product.name,
+                        className: "w-full h-full object-cover transition-transform duration-500 scale-100 group-hover:scale-105",
+                        // CRITICAL FIX: Use onError to fallback to the placeholder image
+                        onError: (e) => { 
+                            e.target.onerror = null; // Prevent infinite loop if placeholder fails
+                            e.target.src = PLACEHOLDER_URL; 
+                            e.target.classList.remove('group-hover:scale-105'); // Remove hover effect on placeholder
+                            e.target.style.filter = "grayscale(100%)"; // Style the fallback image
+                        }
+                    }),
+                    React.createElement('div', { className: "absolute inset-0 flex items-end justify-center bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" },
+                        React.createElement(Button, {
+                            variant: "primary",
+                            className: "mb-4 px-8 py-2 text-xs font-semibold uppercase tracking-wider translate-y-2 group-hover:translate-y-0",
+                            onClick: (e) => { e.stopPropagation(); onAddToCart(product); },
+                            icon: ShoppingBag
+                        }, "Quick Add")
+                    )
+                ),
+                React.createElement('div', { className: "p-4 flex-1 flex flex-col gap-1" },
+                    React.createElement('div', { className: "flex justify-between items-center text-xs text-gray-500 mb-2" },
+                        React.createElement('span', { className: "uppercase tracking-wider text-primary-accent" }, product.category.replace('_', ' ')),
+                        React.createElement('div', { className: "flex items-center gap-1" },
+                            React.createElement('svg', { xmlns: "http://www.w3.org/2000/svg", width: "12", height: "12", viewBox: "0 0 24 24", fill: "currentColor", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", className: "text-amber-400" },
+                                React.createElement('polygon', { points: "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" })
+                            ),
+                            React.createElement('span', { className: "text-sm font-medium" }, product.rating)
+                        )
+                    ),
+                    React.createElement('h3', {
+                        onClick: () => onClick(product),
+                        className: "font-bold text-lg tracking-tight cursor-pointer hover:text-primary-accent transition-colors"
+                    }, product.name),
+                    React.createElement('div', { className: "mt-2 pt-2 flex items-end justify-between border-t border-gray-100" },
+                        React.createElement('span', { className: "text-xl font-semibold text-gray-900" }, formatCurrency(product.price)),
+                        React.createElement('button', {
+                            onClick: () => onClick(product),
+                            className: "p-2 text-gray-400 hover:text-primary-accent transition-colors",
+                            title: "View details"
+                        }, React.createElement(ArrowRight, { width: 18, height: 18 }))
+                    )
+                )
+            )
+        );
+
+        const Notification = ({ message, show, onClose }) => {
+          if (!show) return null;
+          return React.createElement('div', { className: "fixed bottom-6 right-6 z-50 animate-slide-up" },
+            React.createElement('div', { className: "bg-white text-gray-900 px-6 py-4 rounded-xl shadow-2xl border-l-4 border-primary-accent flex items-center gap-4 min-w-[300px]" },
+                React.createElement(ShoppingBag, { className: "text-primary-accent" }),
+                React.createElement('div', { className: "flex-1" },
+                    React.createElement('h4', { className: "font-semibold text-sm mb-0.5 text-primary-accent" }, "Item Added"),
+                    React.createElement('p', { className: "text-sm" }, message)
+                ),
+                React.createElement('button', { onClick: onClose, className: "text-gray-400 hover:text-gray-900" },
+                    React.createElement(X, { width: 16, height: 16 })
+                )
+            )
+          );
+        };
+
+        // --- Main App ---
+
+        function App() {
+          const [darkMode, setDarkMode] = useState(false); 
+          const [view, setView] = useState('home'); 
+          const [activeProduct, setActiveProduct] = useState(null);
+          const [cart, setCart] = useState([]);
+          const [isCartOpen, setIsCartOpen] = useState(false);
+          const [searchQuery, setSearchQuery] = useState("");
+          const [selectedCategory, setSelectedCategory] = useState("ALL_PRODUCTS");
+          const [toast, setToast] = useState({ show: false, message: '' });
+
+          useEffect(() => {
+            if (darkMode) {
+              document.documentElement.classList.add('dark');
+            } else {
+              document.documentElement.classList.remove('dark');
+            }
+          }, [darkMode]);
+
+          const updateQuantity = (id, change) => {
+            setCart(prevCart => prevCart.map(item => {
+                if (item.id === id) {
+                    const newQuantity = item.quantity + change;
+                    if (newQuantity <= 0) {
+                        return null; // Flag for removal
+                    }
+                    return { ...item, quantity: newQuantity };
+                }
+                return item;
+            }).filter(Boolean)); // Filter out null items
+          };
+
+          const cartTotal = useMemo(() => 
+            cart.reduce((sum, item) => sum + (item.price * item.quantity), 0), 
+            [cart]
+          );
+          const cartCount = useMemo(() => 
+            cart.reduce((sum, item) => sum + item.quantity, 0), 
+            [cart]
+          );
+
+          const filteredProducts = useMemo(() => {
+            return PRODUCTS.filter(p => {
+              const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.id.toLowerCase().includes(searchQuery.toLowerCase());
+              const matchesCategory = selectedCategory === "ALL_PRODUCTS" || p.category === selectedCategory;
+              return matchesSearch && matchesCategory;
+            });
+          }, [searchQuery, selectedCategory]);
+
+          const addToCart = (product, quantity = 1) => {
+            setCart(prev => {
+              const existing = prev.find(item => item.id === product.id);
+              if (existing) {
+                return prev.map(item => item.id === product.id ? { ...item, quantity: item.quantity + quantity } : item);
+              }
+              return [...prev, { ...product, quantity }];
+            });
+            showToast(`${product.name} added to cart.`);
+            setIsCartOpen(true);
+          };
+
+          const removeFromCart = (id) => setCart(prev => prev.filter(item => item.id !== id));
+
+          const showToast = (message) => {
+            setToast({ show: true, message });
+            setTimeout(() => setToast({ show: false, message: '' }), 3000);
+          };
+
+          const navigateToProduct = (product) => {
+            setActiveProduct(product);
+            setView('product');
+            window.scrollTo(0, 0);
+          };
+
+          // --- Layout Components (Converted) ---
+
+          const Navbar = () => (
+            React.createElement('nav', { className: "sticky top-0 z-40 bg-white shadow-lg-soft dark:bg-gray-800 dark:shadow-none dark:border-b dark:border-gray-700" },
+                React.createElement('div', { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" },
+                    React.createElement('div', { className: "flex items-center justify-between h-20" },
+                        React.createElement('div', { 
+                            className: "flex-shrink-0 cursor-pointer flex items-center gap-2 group", 
+                            onClick: () => { setView('home'); setSearchQuery(''); } 
+                        },
+                            React.createElement(ShoppingBag, { className: "text-primary-accent w-6 h-6" }),
+                            React.createElement('span', { className: "font-bold text-2xl tracking-tight text-gray-900 dark:text-white" }, "AGATE"),
+                            React.createElement('span', { className: "text-xs text-gray-500 uppercase" }, "Retail")
+                        ),
+                        React.createElement('div', { className: "flex-1 flex justify-center mx-4 md:mx-12" },
+                            React.createElement('div', { className: "relative w-full max-w-lg" },
+                                React.createElement('div', { className: "absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none" },
+                                    React.createElement(Search, { className: "text-gray-400" })
+                                ),
+                                React.createElement('input', {
+                                    type: "text",
+                                    placeholder: "Search products...",
+                                    className: "block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-full bg-soft-gray text-gray-900 text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-accent focus:border-primary-accent transition-all dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400",
+                                    value: searchQuery,
+                                    onChange: (e) => {
+                                        setSearchQuery(e.target.value);
+                                        if (view !== 'home') setView('home');
+                                    }
+                                })
+                            )
+                        ),
+                        React.createElement('div', { className: "flex items-center gap-2 sm:gap-4" },
+                            React.createElement('button', {
+                                onClick: () => setDarkMode(!darkMode),
+                                className: "p-2 text-gray-500 hover:text-primary-accent transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-300",
+                                title: "Toggle Theme"
+                            }, 
+                                darkMode 
+                                    ? React.createElement(Sun, { width: 20, height: 20, className: "text-primary-accent" }) 
+                                    : React.createElement(Moon, { width: 20, height: 20 })
+                            ),
+                            React.createElement('button', {
+                                className: "relative p-2 text-gray-500 hover:text-primary-accent transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-300",
+                                onClick: () => setIsCartOpen(true),
+                                title: "View Cart"
+                            },
+                                React.createElement(ShoppingBag, { width: 20, height: 20 }),
+                                cartCount > 0 && 
+                                React.createElement('span', { className: "absolute -top-0 -right-0 inline-flex items-center justify-center w-5 h-5 text-xs font-semibold text-white bg-red-500 rounded-full" }, cartCount)
+                            )
+                        )
+                    )
+                )
+            )
+          );
+
+          const CartDrawer = () => (
+            React.createElement('div', { className: `fixed inset-0 z-50 overflow-hidden ${isCartOpen ? '' : 'pointer-events-none'}` },
+                React.createElement('div', {
+                    className: `absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity duration-300 ${isCartOpen ? 'opacity-100' : 'opacity-0'}`,
+                    onClick: () => setIsCartOpen(false)
+                }),
+                React.createElement('div', { className: `absolute inset-y-0 right-0 max-w-sm w-full flex pl-10 transform transition-transform duration-300 ${isCartOpen ? 'translate-x-0' : 'translate-x-full'}` },
+                    React.createElement('div', { className: "w-full flex flex-col h-full bg-white shadow-xl dark:bg-gray-800 dark:text-white" },
+                        React.createElement('div', { className: "flex items-center justify-between px-6 py-5 border-b border-gray-200 bg-soft-gray dark:bg-gray-700 dark:border-gray-700" },
+                            React.createElement('h2', { className: "text-xl font-bold tracking-tight text-gray-900 dark:text-white" }, `Your Shopping Cart (${cartCount})`),
+                            React.createElement('button', { onClick: () => setIsCartOpen(false), className: "text-gray-400 hover:text-gray-900 p-2 dark:hover:text-white" },
+                                React.createElement(X, { width: 24, height: 24 })
+                            )
+                        ),
+                        React.createElement('div', { className: "flex-1 overflow-y-auto p-6" },
+                            cart.length === 0 ? (
+                                React.createElement('div', { className: "h-full flex flex-col items-center justify-center text-center space-y-4 text-gray-500" },
+                                    React.createElement(ShoppingBag, { width: 32, height: 32, className: "opacity-50" }),
+                                    React.createElement('p', { className: "text-sm" }, "Your cart is currently empty."),
+                                    React.createElement(Button, { variant: "ghost", onClick: () => setIsCartOpen(false) }, "Continue Shopping")
+                                )
+                            ) : (
+                                React.createElement('div', { className: "space-y-4" },
+                                    cart.map(item => (
+                                        React.createElement('div', { key: item.id, className: "py-2 flex border-b border-dashed border-gray-100 last:border-b-0 dark:border-gray-700" },
+                                            React.createElement('div', { className: "flex-shrink-0 w-20 h-20 bg-gray-100 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600" },
+                                                React.createElement('img', { 
+                                                    src: item.image, 
+                                                    alt: item.name, 
+                                                    className: "w-full h-full object-cover",
+                                                    // Ensure cart images also use the fallback
+                                                    onError: (e) => { 
+                                                        e.target.onerror = null; 
+                                                        e.target.src = PLACEHOLDER_URL; 
+                                                        e.target.style.filter = "grayscale(100%)";
+                                                    }
+                                                })
+                                            ),
+                                            React.createElement('div', { className: "ml-4 flex-1 flex flex-col justify-between" },
+                                                React.createElement('div', { className: "flex justify-between items-start" },
+                                                    React.createElement('h3', { className: "text-sm font-semibold text-gray-900 hover:text-primary-accent dark:text-white" }, item.name),
+                                                    React.createElement('p', { className: "text-sm font-medium text-gray-900 dark:text-white" }, formatCurrency(item.price * item.quantity))
+                                                ),
+                                                React.createElement('div', { className: "flex items-center justify-between mt-2" },
+                                                    React.createElement('div', { className: "flex items-center space-x-2 border border-gray-200 rounded-lg dark:border-gray-600" },
+                                                        React.createElement('button', { onClick: () => updateQuantity(item.id, -1), className: "p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-l-lg text-sm transition-colors dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700" }, "–"),
+                                                        React.createElement('span', { className: "text-sm font-medium w-4 text-center dark:text-white" }, item.quantity),
+                                                        React.createElement('button', { onClick: () => updateQuantity(item.id, 1), className: "p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-r-lg text-sm transition-colors dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700" }, "+")
+                                                    ),
+                                                    React.createElement('button', { type: "button", onClick: () => removeFromCart(item.id), className: "text-xs font-medium text-red-500 hover:text-red-700" }, "Remove")
+                                                )
+                                            )
+                                        )
+                                    ))
+                                )
+                            )
+                        ),
+                        cart.length > 0 &&
+                        React.createElement('div', { className: "border-t border-gray-200 px-6 py-6 bg-soft-gray dark:bg-gray-700 dark:border-gray-700" },
+                            React.createElement('div', { className: "flex justify-between text-base font-medium text-gray-900 mb-4 dark:text-white" },
+                                React.createElement('p', null, "Subtotal"),
+                                React.createElement('p', null, formatCurrency(cartTotal))
+                            ),
+                            React.createElement(Button, {
+                                variant: "primary",
+                                className: "w-full py-3",
+                                onClick: () => { setIsCartOpen(false); setView('checkout'); },
+                                icon: ArrowRight
+                            }, "Proceed to Checkout"),
+                            React.createElement(Button, { variant: "ghost", className: "w-full mt-2", onClick: () => setIsCartOpen(false) }, "Continue Shopping")
+                        )
+                    )
+                )
+            )
+          );
+
+          const Hero = () => (
+            React.createElement('div', { className: "relative overflow-hidden bg-soft-gray border-b border-gray-200 dark:bg-gray-900 dark:border-gray-700" },
+                React.createElement('div', { className: "relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28" },
+                    React.createElement('div', { className: "lg:grid lg:grid-cols-12 lg:gap-16 items-center" },
+                        React.createElement('div', { className: "sm:text-center md:max-w-2xl md:mx-auto lg:col-span-6 lg:text-left relative z-10" },
+                            React.createElement('div', { className: "inline-flex items-center gap-2 px-3 py-1 bg-teal-100 text-teal-600 text-xs font-medium rounded-full mb-6 dark:bg-teal-900/50 dark:text-teal-300" },
+                                React.createElement('span', { className: "w-1.5 h-1.5 bg-teal-500 rounded-full animate-pulse" }),
+                                "Spring/Summer Collection"
+                            ),
+                            React.createElement('h1', { className: "text-5xl sm:text-6xl font-extrabold tracking-tight text-gray-900 mb-6 dark:text-white" },
+                                "Engineered for ",
+                                React.createElement('span', { className: "text-primary-accent" }, "Modern Life"),
+                                "."
+                            ),
+                            React.createElement('p', { className: "mt-4 text-lg text-gray-600 max-w-lg dark:text-gray-400" }, "Discover Agate Industries' curated collection of high-performance electronics, apparel, and lifestyle tools designed for durability and seamless integration."),
+                            React.createElement('div', { className: "mt-10 flex flex-col sm:flex-row gap-4" },
+                                React.createElement(Button, { onClick: () => document.getElementById('products').scrollIntoView({ behavior: 'smooth' }), className: "py-3" }, "Shop Now"),
+                                React.createElement(Button, { variant: "secondary", onClick: () => setView('about'), className: "py-3" }, "Learn More")
+                            )
+                        ),
+                        React.createElement('div', { className: "mt-12 lg:mt-0 lg:col-span-6 relative" },
+                            React.createElement('div', { className: "relative mx-auto w-full max-w-md p-4 bg-white rounded-2xl shadow-xl dark:bg-gray-800" },
+                                React.createElement('img', {
+                                    className: "w-full aspect-square object-cover rounded-xl",
+                                    src: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&q=80",
+                                    alt: "Hero product showcase",
+                                    onError: (e) => { 
+                                        e.target.onerror = null; 
+                                        e.target.src = PLACEHOLDER_URL; 
+                                        e.target.style.filter = "grayscale(100%)";
+                                    }
+                                }),
+                                React.createElement('div', { className: "absolute bottom-10 left-10 p-3 bg-white/80 backdrop-blur-sm rounded-lg shadow-md dark:bg-gray-900/80" },
+                                    React.createElement('p', { className: "text-xs text-gray-500 font-medium dark:text-gray-400" }, "Starting at"),
+                                    React.createElement('p', { className: "text-2xl font-bold text-gray-900 dark:text-white" }, formatCurrency(1350.00))
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+          );
+
+          const ProductList = () => (
+            React.createElement('div', { id: "products", className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 bg-white dark:bg-gray-900 min-h-screen" },
+                React.createElement('div', { className: "flex flex-col md:flex-row md:items-end md:justify-between mb-12 gap-6 border-b border-gray-100 pb-6 dark:border-gray-800" },
+                    React.createElement('div', null,
+                        React.createElement('h2', { className: "text-3xl font-extrabold tracking-tight text-gray-900 mb-2 dark:text-white" }, "Our Collection"),
+                        React.createElement('p', { className: "text-base text-gray-500 dark:text-gray-400" }, "Curated tools for your everyday life.")
+                    ),
+                    React.createElement('div', { className: "flex flex-wrap gap-2" },
+                        CATEGORIES.map(cat =>
+                            React.createElement('button', {
+                                key: cat,
+                                onClick: () => setSelectedCategory(cat),
+                                className: `px-4 py-2 text-xs font-semibold rounded-full transition-all ${
+                                    selectedCategory === cat
+                                        ? 'bg-primary-accent text-white shadow-md'
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'
+                                }`
+                            }, cat.replace('_', ' '))
+                        )
+                    )
+                ),
+                filteredProducts.length === 0 ? (
+                    React.createElement('div', { className: "text-center py-24 bg-soft-gray rounded-xl shadow-inner dark:bg-gray-800" },
+                        React.createElement(Search, { width: 48, height: 48, className: "mx-auto text-gray-300 mb-4" }),
+                        React.createElement('p', { className: "text-lg font-semibold text-gray-700 dark:text-gray-300" }, "No products found."),
+                        React.createElement('p', { className: "text-sm text-gray-500 mt-2 dark:text-gray-400" }, "Try adjusting your search or filters."),
+                        React.createElement(Button, { variant: "ghost", onClick: () => { setSearchQuery(''); setSelectedCategory('ALL_PRODUCTS'); }, className: "mt-6" }, "Clear Filters")
+                    )
+                ) : (
+                    React.createElement('div', { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8" },
+                        filteredProducts.map(product =>
+                            React.createElement(ProductCard, {
+                                key: product.id,
+                                product: product,
+                                onClick: navigateToProduct,
+                                onAddToCart: addToCart
+                            })
+                        )
+                    )
+                )
+            )
+          );
+
+          const ProductDetailView = () => (
+            React.createElement('div', { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 animate-fade-in" },
+                React.createElement('div', { className: "mb-6 text-sm text-gray-500 dark:text-gray-400" },
+                    React.createElement('span', { onClick: () => setView('home'), className: "cursor-pointer hover:text-primary-accent" }, "Home"),
+                    React.createElement('span', { className: "mx-2" }, "/"),
+                    React.createElement('span', { className: "uppercase" }, activeProduct.category.replace('_', ' ')),
+                    React.createElement('span', { className: "mx-2" }, "/"),
+                    React.createElement('span', { className: "text-gray-900 font-medium dark:text-white" }, activeProduct.name)
+                ),
+                React.createElement('div', { className: "lg:grid lg:grid-cols-12 lg:gap-16" },
+                    React.createElement('div', { className: "lg:col-span-7 flex flex-col gap-4" },
+                        React.createElement('div', { className: "relative aspect-square bg-soft-gray rounded-xl overflow-hidden shadow-lg-soft dark:bg-gray-800" },
+                            React.createElement('img', { 
+                                src: activeProduct.image, 
+                                alt: activeProduct.name, 
+                                className: "w-full h-full object-cover object-center",
+                                onError: (e) => { 
+                                    e.target.onerror = null; 
+                                    e.target.src = PLACEHOLDER_URL; 
+                                    e.target.style.filter = "grayscale(100%)";
+                                }
+                            })
+                        ),
+                        React.createElement('div', { className: "grid grid-cols-4 gap-4" },
+                            [1, 2, 3, 4].map(i =>
+                                React.createElement('div', { key: i, className: "aspect-square border-2 border-transparent hover:border-primary-accent transition-colors rounded-lg bg-soft-gray cursor-pointer p-1 dark:bg-gray-800" },
+                                    React.createElement('img', { 
+                                        src: activeProduct.image, 
+                                        alt: "", 
+                                        className: "w-full h-full object-cover rounded",
+                                        onError: (e) => { 
+                                            e.target.onerror = null; 
+                                            e.target.src = PLACEHOLDER_URL; 
+                                            e.target.style.filter = "grayscale(100%)";
+                                        }
+                                    })
+                                )
+                            )
+                        )
+                    ),
+                    React.createElement('div', { className: "lg:col-span-5 mt-10 lg:mt-0 flex flex-col" },
+                        React.createElement('div', { className: "border-b border-gray-200 pb-4 mb-4 dark:border-gray-700" },
+                            React.createElement('h1', { className: "text-4xl font-extrabold tracking-tight text-gray-900 mb-1 dark:text-white" }, activeProduct.name),
+                            React.createElement('div', { className: "flex items-center justify-between" },
+                                React.createElement('span', { className: "text-3xl font-bold text-primary-accent" }, formatCurrency(activeProduct.price)),
+                                React.createElement('div', { className: "flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400" },
+                                    React.createElement('svg', { xmlns: "http://www.w3.org/2000/svg", width: "16", height: "16", viewBox: "0 0 24 24", fill: "currentColor", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", className: "text-amber-400" },
+                                        React.createElement('polygon', { points: "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" })
+                                    ),
+                                    React.createElement('span', null, `${activeProduct.rating} (${activeProduct.reviews} reviews)`)
+                                )
+                            )
+                        ),
+                        React.createElement('div', { className: "text-base text-gray-600 mb-8 leading-relaxed border-l-2 border-primary-accent pl-4 py-2 bg-teal-50/50 dark:bg-teal-900/30 dark:text-gray-300" },
+                            React.createElement('p', null, activeProduct.description)
+                        ),
+                        React.createElement('div', { className: "bg-soft-gray rounded-lg border border-gray-200 p-6 mb-8 shadow-inner dark:bg-gray-800 dark:border-gray-700" },
+                            React.createElement('h3', { className: "text-sm font-bold uppercase tracking-wider text-gray-700 mb-4 dark:text-gray-300" }, "Key Features"),
+                            React.createElement('ul', { className: "space-y-3" },
+                                activeProduct.features.map((feature, idx) =>
+                                    React.createElement('li', { key: idx, className: "flex items-center text-base text-gray-700 dark:text-gray-300" },
+                                        React.createElement(Check, { width: 16, height: 16, className: "text-primary-accent mr-3 flex-shrink-0" }),
+                                        feature
+                                    )
+                                )
+                            )
+                        ),
+                        React.createElement('div', { className: "mt-auto space-y-4" },
+                            React.createElement('div', { className: "flex gap-4" },
+                                React.createElement(Button, { variant: "primary", className: "flex-1 py-4 text-lg font-bold", onClick: () => addToCart(activeProduct) }, "Add to Cart"),
+                                React.createElement(Button, { variant: "secondary", className: "px-4 text-primary-accent" },
+                                    React.createElement(Heart, { width: 24, height: 24, fill: "none" })
+                                )
+                            ),
+                            React.createElement('p', { className: "text-xs text-center text-gray-500 pt-2 dark:text-gray-400" }, "Free shipping & easy 30-day returns.")
+                        )
+                    )
+                )
+            )
+          );
+
+          const CheckoutView = () => {
+            const [loading, setLoading] = useState(false);
+            const [step, setStep] = useState(1);
+
+            const handlePlaceOrder = (e) => {
+              e.preventDefault();
+              setLoading(true);
+              setTimeout(() => {
+                setLoading(false);
+                setStep(3);
+                setCart([]);
+              }, 2500);
+            };
+
+            if (step === 3) {
+              return React.createElement('div', { className: "max-w-2xl mx-auto px-4 py-24 text-center animate-fade-in" },
+                React.createElement('div', { className: "inline-block p-4 border-2 border-primary-accent rounded-full mb-6 relative bg-teal-50 dark:bg-teal-900/50" },
+                    React.createElement(Check, { className: "text-primary-accent" })
+                ),
+                React.createElement('h2', { className: "text-3xl font-extrabold text-gray-900 mb-2 dark:text-white" }, "Order Confirmed!"),
+                React.createElement('p', { className: "text-gray-600 text-lg mb-4 dark:text-gray-300" }, "Thank you for your purchase. Your order has been placed successfully."),
+                React.createElement('p', { className: "text-sm text-gray-500 mb-8 dark:text-gray-400" }, `Confirmation ID: #AGT-${Math.floor(Math.random() * 1000000)}`),
+                React.createElement(Button, { onClick: () => setView('home') }, "Continue Shopping")
+              );
+            }
+
+            return React.createElement('div', { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12" },
+                React.createElement('h1', { className: "text-3xl font-extrabold border-b-2 border-primary-accent pb-3 mb-10 text-gray-900 dark:text-white dark:border-primary-accent/50" }, "Secure Checkout"),
+                React.createElement('div', { className: "lg:grid lg:grid-cols-12 lg:gap-x-12 lg:items-start" },
+                    React.createElement('div', { className: "lg:col-span-5 lg:col-start-8 mt-10 lg:mt-0 bg-soft-gray rounded-xl border border-gray-200 p-6 shadow-soft order-2 lg:order-1 dark:bg-gray-800 dark:border-gray-700" },
+                        React.createElement('h2', { className: "text-lg font-bold tracking-tight text-gray-900 mb-6 border-b border-gray-200 pb-3 dark:text-white dark:border-gray-700" }, "Order Summary"),
+                        React.createElement('div', { className: "flow-root" },
+                            React.createElement('ul', { className: "-my-4 divide-y divide-gray-200 dark:divide-gray-700" },
+                                cart.map((product) =>
+                                    React.createElement('li', { key: product.id, className: "py-4 flex" },
+                                        React.createElement('div', { className: "flex-shrink-0 w-16 h-16 bg-gray-100 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600" },
+                                            React.createElement('img', { 
+                                                src: product.image, 
+                                                alt: product.name, 
+                                                className: "w-full h-full object-cover",
+                                                onError: (e) => { 
+                                                    e.target.onerror = null; 
+                                                    e.target.src = PLACEHOLDER_URL; 
+                                                    e.target.style.filter = "grayscale(100%)";
+                                                }
+                                            })
+                                        ),
+                                        React.createElement('div', { className: "ml-4 flex-1 flex flex-col justify-center" },
+                                            React.createElement('p', { className: "text-sm font-medium text-gray-900 dark:text-white" }, product.name),
+                                            React.createElement('p', { className: "text-xs text-gray-500 dark:text-gray-400" }, `Qty: ${product.quantity}`)
+                                        ),
+                                        React.createElement('p', { className: "text-sm font-medium text-gray-900 dark:text-white" }, formatCurrency(product.price * product.quantity))
+                                    )
+                                )
+                            )
+                        ),
+                        React.createElement('div', { className: "border-t border-gray-200 mt-6 pt-6 text-base dark:border-gray-700" },
+                            React.createElement('div', { className: "flex justify-between mb-2 text-gray-600 dark:text-gray-300" },
+                                React.createElement('p', null, "Subtotal"),
+                                React.createElement('p', null, formatCurrency(cartTotal))
+                            ),
+                            React.createElement('div', { className: "flex justify-between mb-4 text-gray-500 dark:text-gray-400" },
+                                React.createElement('p', null, "Shipping"),
+                                React.createElement('p', null, "Free")
+                            ),
+                            React.createElement('div', { className: "flex justify-between text-xl font-extrabold text-gray-900 border-t border-gray-300 pt-4 dark:text-white dark:border-gray-600" },
+                                React.createElement('p', null, "Order Total"),
+                                React.createElement('p', null, formatCurrency(cartTotal))
+                            )
+                        )
+                    ),
+                    React.createElement('div', { className: "lg:col-span-7 lg:col-start-1 order-1 lg:order-2" },
+                        React.createElement('form', { onSubmit: handlePlaceOrder, className: "space-y-8" },
+                            React.createElement('div', { className: "flex items-center space-x-6 text-sm font-semibold uppercase" },
+                                React.createElement('span', { className: `pb-2 border-b-2 ${step === 1 ? 'border-primary-accent text-primary-accent' : 'border-transparent text-gray-500 dark:text-gray-400'}` }, "1. Shipping"),
+                                React.createElement('span', { className: `pb-2 border-b-2 ${step === 2 ? 'border-primary-accent text-primary-accent' : 'border-transparent text-gray-500 dark:text-gray-400'}` }, "2. Payment")
+                            ),
+                            step === 1 &&
+                            React.createElement('div', { className: "space-y-6 animate-fade-in bg-white p-6 rounded-xl shadow-md border border-gray-100 dark:bg-gray-800 dark:border-gray-700" },
+                                React.createElement('h3', { className: "text-lg font-semibold text-gray-900 border-b pb-2 mb-4 dark:text-white dark:border-gray-700" }, "Shipping Information"),
+                                React.createElement('div', { className: "grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-2" },
+                                    React.createElement('div', { className: "sm:col-span-1" },
+                                        React.createElement('label', { className: "block text-xs font-medium text-gray-700 mb-1 dark:text-gray-300" }, "First Name"),
+                                        React.createElement('input', { type: "text", required: true, className: "block w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:border-primary-accent focus:ring-primary-accent/50 transition-colors dark:bg-gray-700 dark:border-gray-600 dark:text-white" })
+                                    ),
+                                    React.createElement('div', { className: "sm:col-span-1" },
+                                        React.createElement('label', { className: "block text-xs font-medium text-gray-700 mb-1 dark:text-gray-300" }, "Last Name"),
+                                        React.createElement('input', { type: "text", required: true, className: "block w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:border-primary-accent focus:ring-primary-accent/50 transition-colors dark:bg-gray-700 dark:border-gray-600 dark:text-white" })
+                                    ),
+                                    React.createElement('div', { className: "sm:col-span-2" },
+                                        React.createElement('label', { className: "block text-xs font-medium text-gray-700 mb-1 dark:text-gray-300" }, "Address Line 1"),
+                                        React.createElement('input', { type: "text", required: true, className: "block w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:border-primary-accent focus:ring-primary-accent/50 transition-colors dark:bg-gray-700 dark:border-gray-600 dark:text-white" })
+                                    ),
+                                    React.createElement('div', { className: "sm:col-span-1" },
+                                        React.createElement('label', { className: "block text-xs font-medium text-gray-700 mb-1 dark:text-gray-300" }, "City"),
+                                        React.createElement('input', { type: "text", required: true, className: "block w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:border-primary-accent focus:ring-primary-accent/50 transition-colors dark:bg-gray-700 dark:border-gray-600 dark:text-white" })
+                                    ),
+                                    React.createElement('div', { className: "sm:col-span-1" },
+                                        React.createElement('label', { className: "block text-xs font-medium text-gray-700 mb-1 dark:text-gray-300" }, "Postal Code"),
+                                        React.createElement('input', { type: "text", required: true, className: "block w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:border-primary-accent focus:ring-primary-accent/50 transition-colors dark:bg-gray-700 dark:border-gray-600 dark:text-white" })
+                                    )
+                                ),
+                                React.createElement(Button, { type: "button", onClick: () => setStep(2), className: "w-full mt-6 py-3" }, "Continue to Payment")
+                            ),
+                            step === 2 &&
+                            React.createElement('div', { className: "space-y-6 animate-fade-in bg-white p-6 rounded-xl shadow-md border border-gray-100 dark:bg-gray-800 dark:border-gray-700" },
+                                React.createElement('h3', { className: "text-lg font-semibold text-gray-900 border-b pb-2 mb-4 dark:text-white dark:border-gray-700" }, "Payment Method"),
+                                React.createElement('div', { className: "bg-teal-50 border border-primary-accent/50 rounded-lg p-4 flex items-center justify-between dark:bg-teal-900/50" },
+                                    React.createElement('div', { className: "flex items-center gap-3" },
+                                        React.createElement(CreditCard, { className: "text-primary-accent" }),
+                                        React.createElement('span', { className: "text-sm font-semibold text-gray-800 dark:text-gray-200" }, "Credit Card")
+                                    )
+                                ),
+                                React.createElement('div', { className: "space-y-4" },
+                                    React.createElement('div', null,
+                                        React.createElement('label', { className: "block text-xs font-medium text-gray-700 mb-1 dark:text-gray-300" }, "Card Number"),
+                                        React.createElement('input', { type: "text", placeholder: "XXXX XXXX XXXX XXXX", required: true, className: "block w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:border-primary-accent focus:ring-primary-accent/50 transition-colors dark:bg-gray-700 dark:border-gray-600 dark:text-white" })
+                                    ),
+                                    React.createElement('div', { className: "grid grid-cols-2 gap-4" },
+                                        React.createElement('div', null,
+                                            React.createElement('label', { className: "block text-xs font-medium text-gray-700 mb-1 dark:text-gray-300" }, "Expiration Date"),
+                                            React.createElement('input', { type: "text", placeholder: "MM/YY", required: true, className: "block w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:border-primary-accent focus:ring-primary-accent/50 transition-colors dark:bg-gray-700 dark:border-gray-600 dark:text-white" })
+                                        ),
+                                        React.createElement('div', null,
+                                            React.createElement('label', { className: "block text-xs font-medium text-gray-700 mb-1 dark:text-gray-300" }, "CVC"),
+                                            React.createElement('input', { type: "text", placeholder: "CVC", required: true, className: "block w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:border-primary-accent focus:ring-primary-accent/50 transition-colors dark:bg-gray-700 dark:border-gray-600 dark:text-white" })
+                                        )
+                                    )
+                                ),
+                                React.createElement('div', { className: "flex gap-4 pt-4" },
+                                    React.createElement(Button, { variant: "secondary", type: "button", onClick: () => setStep(1), className: "flex-1 py-3" }, "Back to Shipping"),
+                                    React.createElement(Button, { variant: "primary", type: "submit", disabled: loading, className: "flex-1 py-3" }, loading ? 'Processing...' : `Place Order (${formatCurrency(cartTotal)})`)
+                                )
+                            )
+                        )
+                    )
+                )
+            );
+          };
+
+          const Footer = () => (
+            React.createElement('footer', { className: "bg-gray-900 text-white pt-16 pb-8 font-sans" },
+                React.createElement('div', { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" },
+                    React.createElement('div', { className: "grid grid-cols-2 md:grid-cols-4 gap-12 mb-12 border-b border-gray-800 pb-10" },
+                        React.createElement('div', { className: "col-span-2 md:col-span-1" },
+                            React.createElement('div', { className: "flex items-center gap-2 mb-4 text-primary-accent" },
+                                React.createElement(ShoppingBag, { className: "w-6 h-6" }),
+                                React.createElement('span', { className: "font-bold text-2xl tracking-tight text-white" }, "AGATE")
+                            ),
+                            React.createElement('p', { className: "text-gray-400 text-sm leading-relaxed" }, "Curated gear for a curated life. Quality and performance guaranteed.")
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('h3', { className: "font-semibold text-white mb-4 uppercase tracking-wider text-sm" }, "Shop"),
+                            React.createElement('ul', { className: "space-y-2 text-gray-400 text-sm" },
+                                React.createElement('li', { className: "hover:text-primary-accent cursor-pointer" }, "New Arrivals"),
+                                React.createElement('li', { className: "hover:text-primary-accent cursor-pointer" }, "Top Sellers"),
+                                React.createElement('li', { className: "hover:text-primary-accent cursor-pointer" }, "All Categories")
+                            )
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('h3', { className: "font-semibold text-white mb-4 uppercase tracking-wider text-sm" }, "Support"),
+                            React.createElement('ul', { className: "space-y-2 text-gray-400 text-sm" },
+                                React.createElement('li', { className: "hover:text-primary-accent cursor-pointer" }, "Help Center"),
+                                React.createElement('li', { className: "hover:text-primary-accent cursor-pointer" }, "Returns & Exchanges"),
+                                React.createElement('li', { className: "hover:text-primary-accent cursor-pointer" }, "Warranty")
+                            )
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('h3', { className: "font-semibold text-white mb-4 uppercase tracking-wider text-sm" }, "Stay Updated"),
+                            React.createElement('div', { className: "flex gap-2" },
+                                React.createElement('input', { type: "email", placeholder: "Your email address", className: "bg-gray-800 border border-gray-700 px-3 py-2 w-full text-sm rounded-lg focus:border-primary-accent focus:outline-none" }),
+                                React.createElement('button', { className: "bg-primary-accent text-white px-4 rounded-lg font-semibold hover:bg-teal-600" }, "→")
+                            )
+                        )
+                    ),
+                    React.createElement('div', { className: "pt-4 flex flex-col md:flex-row justify-between items-center text-gray-500 text-xs" },
+                        React.createElement('p', null, "© 2024 Agate Industries. All rights reserved."),
+                        React.createElement('div', { className: "flex gap-4 mt-3 md:mt-0" },
+                            React.createElement('span', { className: "hover:text-white cursor-pointer" }, "Privacy"),
+                            React.createElement('span', { className: "hover:text-white cursor-pointer" }, "Terms")
+                        )
+                    )
+                )
+            )
+          );
+
+          const AboutView = () => (
+            React.createElement('div', { className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 animate-fade-in text-gray-800 dark:text-gray-200" },
+                React.createElement('h1', { className: "text-4xl font-extrabold text-primary-accent mb-6" }, "About Agate Industries"),
+                React.createElement('p', { className: "text-xl mb-8" }, "We engineer the future, one elegant product at a time. Agate Industries is dedicated to fusing minimalist design with maximum performance."),
+                React.createElement('div', { className: "space-y-10" },
+                    React.createElement('div', null,
+                        React.createElement('h2', { className: "text-2xl font-bold mb-3 dark:text-white" }, "Our Philosophy: Durability & Design"),
+                        React.createElement('p', { className: "text-lg leading-relaxed" }, "Every item in our collection is subjected to rigorous testing to ensure it withstands the demands of modern life. We believe technology should integrate seamlessly, disappearing into the background until its performance is called upon. From the Quantum X headphones to the Velocity Shell apparel, our focus is on materials science, intuitive ergonomics, and longevity.")
+                    ),
+                    React.createElement('div', { className: "grid grid-cols-1 md:grid-cols-3 gap-8 text-center pt-4 border-t border-gray-100 dark:border-gray-700" },
+                        React.createElement('div', { className: "p-4 bg-soft-gray rounded-xl shadow-soft dark:bg-gray-800" },
+                            React.createElement(ShoppingBag, { className: "w-8 h-8 mx-auto text-primary-accent mb-2" }),
+                            React.createElement('p', { className: "font-semibold dark:text-white" }, "Sustainable Sourcing"),
+                            React.createElement('p', { className: "text-sm text-gray-600 dark:text-gray-400" }, "Committed to ethical material chains.")
+                        ),
+                        React.createElement('div', { className: "p-4 bg-soft-gray rounded-xl shadow-soft dark:bg-gray-800" },
+                            React.createElement(Check, { className: "w-8 h-8 mx-auto text-primary-accent mb-2" }),
+                            React.createElement('p', { className: "font-semibold dark:text-white" }, "Lifetime Guarantee"),
+                            React.createElement('p', { className: "text-sm text-gray-600 dark:text-gray-400" }, "Confidence in every product we ship.")
+                        ),
+                        React.createElement('div', { className: "p-4 bg-soft-gray rounded-xl shadow-soft dark:bg-gray-800" },
+                            React.createElement(Heart, { className: "w-8 h-8 mx-auto text-primary-accent mb-2" }),
+                            React.createElement('p', { className: "font-semibold dark:text-white" }, "Community Focused"),
+                            React.createElement('p', { className: "text-sm text-gray-600 dark:text-gray-400" }, "Supporting creators and innovators globally.")
+                        )
+                    )
+                ),
+                React.createElement(Button, { onClick: () => setView('home'), className: "mt-12 py-3" }, "Back to Shopping")
+            )
+          );
+
+          return React.createElement('div', { className: `min-h-screen flex flex-col transition-colors duration-300 font-sans selection:bg-primary-accent selection:text-white ${darkMode ? 'dark bg-gray-900 text-white' : 'bg-white text-gray-900'}` },
+              React.createElement(Navbar, null),
+              React.createElement('main', { className: "flex-grow" },
+                  view === 'home' &&
+                  React.createElement(React.Fragment, null,
+                      !searchQuery && React.createElement(Hero, null),
+                      React.createElement(ProductList, null)
+                  ),
+                  view === 'product' && activeProduct && React.createElement(ProductDetailView, null),
+                  view === 'checkout' && cart.length > 0 && React.createElement(CheckoutView, null),
+                  view === 'about' && React.createElement(AboutView, null)
+              ),
+              React.createElement(Footer, null),
+              React.createElement(CartDrawer, null),
+              React.createElement(Notification, { show: toast.show, message: toast.message, onClose: () => setToast({...toast, show: false}) })
+          );
+        }
+
+        // Use ReactDOM.createRoot for production-ready React 18 rendering
+        ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+
+    </script>
+</body>
+</html>
